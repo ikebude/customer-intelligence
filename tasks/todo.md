@@ -11,7 +11,11 @@ Each stage is one pull request. Nothing merges without the owner's yes.
 - [x] Pinned packages and Actions, pip-audit, Dependabot
 
 ## Stage 2: accounts and workspaces
-- [ ] Sign-up, sign-in, workspaces, roles (owner, manager, agent, viewer), API keys, admin console, audit log
+- [x] Sign-up, sign-in, workspaces, roles (owner, manager, agent, viewer), API keys, admin console, audit log
+
+**Review (stage 2):** control plane ported from the Expense Tracker (scrypt passwords, hashed sessions and
+keys, login throttle, outbox), made business-only with four roles; each workspace gets its own 700 data
+folder; keys act as managers; data download and account deletion from the start; 15 new tests.
 
 ## Stage 3: bring your own data
 - [ ] Upload customers and sales (CSV or Excel), match columns, check dates and amounts
