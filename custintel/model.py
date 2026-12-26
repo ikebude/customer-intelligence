@@ -40,11 +40,13 @@ def baseline() -> Pipeline:
                      ("clf", LogisticRegression(class_weight="balanced", max_iter=2000))])
 
 
-def champion(seed: int = 42) -> Pipeline:
+def champion(seed: int = 42, rows: int = 10_000) -> Pipeline:
     gbdt = HistGradientBoostingClassifier(max_depth=4, learning_rate=0.05, max_iter=250,
                                           l2_regularization=1.0, random_state=seed)
+    # Isotonic calibration needs plenty of rows; a small business gets the smoother sigmoid.
+    method = "isotonic" if rows >= 1000 else "sigmoid"
     return Pipeline([("prep", _prep()),
-                     ("clf", CalibratedClassifierCV(gbdt, method="isotonic", cv=5))])
+                     ("clf", CalibratedClassifierCV(gbdt, method=method, cv=5))])
 
 
 def at_budget(y: np.ndarray, score: np.ndarray, budget: float) -> tuple[float, float]:
@@ -88,8 +90,10 @@ class ChurnModel:
     typical: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def fit(cls, train: pd.DataFrame, seed: int = 42) -> "ChurnModel":
-        pipe = champion(seed).fit(train[NUMERIC + CATEGORICAL], train["stopped"].to_numpy())
+    def fit(cls, train: pd.DataFrame, seed: int = 42, kind: str = "boosted") -> "ChurnModel":
+        """``boosted`` is the gradient-boosted champion; ``simple`` is the logistic baseline."""
+        maker = baseline() if kind == "simple" else champion(seed, rows=len(train))
+        pipe = maker.fit(train[NUMERIC + CATEGORICAL], train["stopped"].to_numpy())
         typical: dict[str, Any] = {c: float(train[c].median()) for c in NUMERIC}
         typical.update({c: train[c].mode().iat[0] for c in CATEGORICAL})
         return cls(pipe, typical)
