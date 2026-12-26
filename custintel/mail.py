@@ -11,7 +11,7 @@ addresses, subjects and status, never bodies.
 Settings:
   CUSTINTEL_SMTP_HOST, CUSTINTEL_SMTP_PORT (587), CUSTINTEL_SMTP_USER, CUSTINTEL_SMTP_PASSWORD,
   CUSTINTEL_SMTP_FROM, CUSTINTEL_SMTP_SECURITY (starttls | ssl | none; default starttls),
-  CUSTINTEL_PUBLIC_URL (the web app address people open, used in links; default http://localhost:5173)
+  CUSTINTEL_PUBLIC_URL (the web app address people open, used in links; default http://localhost:8000, where the API also serves the web app)
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ _send_lock = threading.Lock()
 
 
 def public_url() -> str:
-    return os.getenv("CUSTINTEL_PUBLIC_URL", "http://localhost:5173").rstrip("/")
+    return os.getenv("CUSTINTEL_PUBLIC_URL", "http://localhost:8000").rstrip("/")
 
 
 def link(kind: str, token: str) -> str:

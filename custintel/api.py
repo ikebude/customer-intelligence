@@ -7,18 +7,20 @@ Stage 3: each business uploads its own customers, sales and complaints, and trai
 model on its own history.
 Stage 4: scores, segments and the call list for each business.
 Stage 5: campaigns, calls, outcomes, and what the calls saved against a group kept aside.
+Stage 6: the web app, served at / from custintel/web (no build step, no outside scripts).
 """
 
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from custintel import __version__
 from custintel.account_api import router as account_router
@@ -61,7 +63,11 @@ async def security_headers(request: Request, call_next):
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "no-referrer")
-    if request.url.path not in ("/docs", "/redoc"):  # the API pages load their own scripts
+    path = request.url.path
+    if path == "/" or path.startswith("/static/"):
+        h.setdefault("Content-Security-Policy", WEB_CSP)
+        h.setdefault("Cache-Control", "no-cache")  # always check for a newer version of the app
+    elif path not in ("/docs", "/redoc"):  # the API pages load their own scripts
         h.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
     h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     if request.url.path.startswith("/v1/"):
@@ -102,6 +108,27 @@ app.include_router(data_router)
 app.include_router(scores_router)
 app.include_router(actions_router)
 app.add_exception_handler(ActionError, action_error_handler)
+
+
+# ---- the web app: three files served from custintel/web, nothing else ----------------------
+
+WEB_DIR = Path(__file__).parent / "web"
+WEB_FILES = {"app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8",
+             "icon.svg": "image/svg+xml"}
+WEB_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+           "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
+
+@app.get("/", include_in_schema=False)
+def web_app() -> FileResponse:
+    return FileResponse(WEB_DIR / "index.html", media_type="text/html; charset=utf-8")
+
+
+@app.get("/static/{name}", include_in_schema=False)
+def web_file(name: str) -> FileResponse:
+    if name not in WEB_FILES:  # a fixed list, so no path can reach anything else on disk
+        raise HTTPException(404, "Not found")
+    return FileResponse(WEB_DIR / name, media_type=WEB_FILES[name])
 
 
 @app.get("/health")

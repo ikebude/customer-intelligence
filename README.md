@@ -2,12 +2,12 @@
 
 Find the customers who are about to stop buying, see what each is worth, and know who to call first.
 
-> **Stage 5 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
+> **Stage 6 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
 > value, segments and an honest benchmark), accounts (businesses sign up, invite their team and make API
 > keys), and now each business's own data: upload customers, sales and complaints as CSV or Excel, then
 > train and judge a model on that business's own history, read its scores, segments and call list, and
-> run campaigns that measure what contacting customers actually saved. The web app, security and speed
-> work, and billing come next (see [tasks/todo.md](tasks/todo.md)).
+> run campaigns that measure what contacting customers actually saved, all from a web app that works on a
+> phone. Security and speed work, then billing and going live, come next (see [tasks/todo.md](tasks/todo.md)).
 
 ## What it does
 
@@ -54,9 +54,31 @@ Reproduce: `pip install -r requirements-dev.txt`, then `python -m custintel.pipe
 - **Value at risk is an expectation, not a saving.** What contacting customers actually saves is measured
   per campaign against a group kept aside (stage 5), once there are sales after the campaign.
 
-## Accounts (stage 2)
+## The web app (stage 6)
 
-Run the API with `uvicorn custintel.api:app` (settings in [.env.example](.env.example)).
+Run `uvicorn custintel.api:app` and open http://localhost:8000. The same server gives the web app and the
+API (settings in [.env.example](.env.example)).
+
+- **Screens:** sign in, sign up, forgot password, joining from an invitation; Overview (getting started, or
+  customers scored, expected leavers, value at risk by segment); Your data (check a file before saving it,
+  rows left out by reason); Model (scorecard and limits, train); Customers (search, segment, sort, pages,
+  one customer's page); Call list (download for a spreadsheet); Campaigns (start, share out calls, close,
+  what it saved); My calls (message, WhatsApp, call and email buttons, record what happened); Team (people,
+  invitations, API keys); Account (password, weekly email, download everything, delete account).
+- **Roles decide what shows:** viewers read, agents also get My calls, managers upload, train and run
+  campaigns, owners manage people and keys.
+- **"Just looking?"** A manager can load the made-up shop and train on it in one click to see every screen.
+- **Plain and quick.** Three files (`custintel/web/`), no build step, no outside scripts or fonts, a quiet
+  look that works at phone width.
+- **Safe by construction.** Everything from the server is put on the page as text, never as HTML, so a
+  customer name like `<img onerror=...>` shows as those characters. The page policy allows only the app's
+  own scripts and styles, no inline scripts. The session token stays in the browser tab (not on the
+  computer), and is sent as a header, so there are no cookies to forge requests with. Email links carry
+  their one-time token after `#` and the app removes it from the address bar at once.
+- A browser test (`e2e/`, Playwright) runs on GitHub: sign up, the made-up shop, scores, a customer, the
+  call list download, a campaign, a call recorded, customer data that tries to run as code, and phone width.
+
+## Accounts (stage 2)
 
 - **Sign up** with an email, a password and the business's name: you become the owner of that
   business's workspace, which gets its own data folder (readable only by the server's user).
@@ -205,6 +227,8 @@ custintel/training.py   a model per business and its scorecard
 custintel/scoring.py    today's scores, segments, call list, out-of-date checks
 custintel/actions.py    campaigns, group kept aside, calls, outcomes, drafts, results
 custintel/*_api.py, api.py   the API
+custintel/web/          the web app: index.html, app.js, app.css
+e2e/                    the browser test
 custintel/mail.py       outbox and SMTP
 tests/                  tests, including one that proves features don't use the future
 ```

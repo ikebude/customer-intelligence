@@ -41,7 +41,7 @@ def get_settings() -> Settings:
         control_db_path=_path("CONTROL_DB_PATH", "data/control.db"),
         # Each workspace's customers, sales and models live in their own folder under here.
         data_dir=_path("CUSTINTEL_DATA_DIR", "data/workspaces"),
-        rate_limit_per_minute=_int("RATE_LIMIT_PER_MINUTE", 60),
+        rate_limit_per_minute=_int("RATE_LIMIT_PER_MINUTE", 300),
         auth_rate_limit_per_minute=_int("AUTH_RATE_LIMIT_PER_MINUTE", 10),
         allow_signup=os.environ.get("ALLOW_SIGNUP", "1").strip().lower() not in ("0", "false", "no"),
     )
