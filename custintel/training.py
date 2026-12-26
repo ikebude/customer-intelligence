@@ -14,14 +14,13 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import timedelta
 from io import BytesIO
 from typing import Any
 
 import joblib
 import pandas as pd
 
-from custintel import features, model, store, value
+from custintel import features, model, scoring, store, value
 
 MIN_TEST_CUSTOMERS = 100
 MIN_CLASS = 20
@@ -57,6 +56,7 @@ def train(ws: str, seed: int = 42) -> dict[str, Any]:
     if len(tx) == 0:
         raise NotEnoughData("Upload your sales first.")
     started = time.perf_counter()
+    version = store.data_version(ws)
     first, last = tx["date"].min(), tx["date"].max()
     train_cuts, test_cut = _cutoffs(first, last)
     build = lambda c, lab=True: features.build(customers, tx, inter, c, with_label=lab)  # noqa: E731
@@ -104,19 +104,8 @@ def train(ws: str, seed: int = 42) -> dict[str, Any]:
 
     # Final model: learn from every labelled date, then score today's customers.
     final = model.ChurnModel.fit(pd.concat([tr, te], ignore_index=True), seed, chosen)
-    now = (last + pd.Timedelta(days=1)).normalize()
-    cur = build(now, False)
-    p_now = final.predict(cur)
-    cur = cur.assign(p_stop=p_now)
-    cur["predicted_revenue_180d"] = value.raw_future_revenue(cur, p_now) * scale
-    cur["value_at_risk_ngn"] = value.value_at_risk(cur, p_now, scale)
-    cur["segment"] = value.rfm_segments(cur) if len(cur) >= 4 else "Not enough customers"
-    cur["reasons"] = ["; ".join(r) for r in final.reasons(cur)]
-    names = customers.set_index("customer_id")["name"] if "name" in customers and len(customers) else None
-    cur["name"] = cur["customer_id"].map(names).fillna("") if names is not None else ""
-    score_cols = ["customer_id", "name", "segment", "p_stop", "value_at_risk_ngn", "predicted_revenue_180d",
-                  "recency_days", "orders_90d", "avg_basket_ngn", "reasons"]
-    scores = cur[score_cols].sort_values("value_at_risk_ngn", ascending=False)
+    scores = scoring.score_now(ws, final, scale)
+    now = scores["cutoff"].iloc[0]
 
     stop_rate = float(y_te.mean())
     limits = [f"Checked on {len(te):,} customers as of {test_cut.date().isoformat()}, of whom {stop_rate:.0%} "
@@ -168,10 +157,10 @@ def train(ws: str, seed: int = 42) -> dict[str, Any]:
     folder = store.folder(ws)
     with store.lock(ws):
         buf = BytesIO()
-        joblib.dump({"model": final, "scale": scale}, buf)
+        joblib.dump({"model": final, "scale": scale, "trained_at": card["trained_at"]}, buf)
         store.write_bytes(folder / "model.joblib", buf.getvalue())
-        store.write_bytes(folder / "scores.csv", scores.round(4).to_csv(index=False).encode())
         store.write_bytes(folder / "scorecard.json", (json.dumps(card, indent=2) + "\n").encode())
+        scoring.save_scores(ws, scores, card["trained_at"], version)
     return card
 
 
@@ -185,7 +174,13 @@ def load_sample(ws: str, mode: str = "replace", seed: int = 7) -> dict[str, Any]
     from custintel import data
 
     b = data.generate(seed=seed)
-    cust = b.customers.assign(name="")
+    # Move the made-up shop's calendar so its last week of sales is this week, whole weeks at a
+    # time so weekdays stay the same. Its scores then read as today's, like a real business's.
+    weeks = (pd.Timestamp.now().normalize() - pd.Timedelta(days=1) - b.transactions["date"].max()).days // 7
+    shift = pd.Timedelta(weeks=max(weeks, 0))
+    cust = b.customers.assign(name="", signup_date=b.customers["signup_date"] + shift)
+    b.transactions["date"] = b.transactions["date"] + shift
+    b.interactions["date"] = b.interactions["date"] + shift
     out = {
         "customers": store.save(ws, "customers", cust, mode),
         "transactions": store.save(ws, "transactions", b.transactions, mode),
