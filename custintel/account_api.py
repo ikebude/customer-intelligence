@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
-from custintel import mail, store
+from custintel import actions, mail, store
 from custintel.accounts import MAX_NAME_LEN, MAX_PASSWORD_LEN, AccountError, User
 from custintel.auth import _bearer, get_control_plane, member_role, require_admin, require_user
 from custintel.config import get_settings
@@ -195,6 +195,7 @@ def download_workspace_data(ws_id: str, user: User = Depends(require_user)) -> A
         "workspace": {"id": workspace.id, "name": workspace.name},
         "members": [{"email": m["email"], "role": m["role"]} for m in control.members(ws_id)],
         **store.export(ws_id),
+        **actions.export(ws_id),
     }
     control.log(user, ws_id, "workspace.data_download", None)
     return JSONResponse(data, headers={"Content-Disposition": f'attachment; filename="{ws_id}.json"'})

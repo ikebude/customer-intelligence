@@ -36,8 +36,14 @@ old). Call list as JSON or CSV with spreadsheet-formula protection; Nigerian pho
 The made-up shop's dates are moved to this week when loaded. 7 new tests (41 in all).
 
 ## Stage 5: action loop
-- [ ] Campaigns, call assignments, outcomes (kept, lost, no answer), a group not called to measure what calls save
-- [ ] WhatsApp click-to-chat and email drafts that staff send themselves
+- [x] Campaigns, call assignments, outcomes (kept, lost, no answer), a group not called to measure what calls save
+- [x] WhatsApp click-to-chat and email drafts that staff send themselves
+
+Review: per-workspace actions.db (600). Group kept aside one per block of similar value, picked at random,
+never handed out or recorded. Results compare everyone picked (reached or not) with the group kept aside,
+with a 95% range and a plain verdict, after 21+ days of sales. Do-not-contact list respected by later
+campaigns. Message templates fill only {name} and {business}. Customer list now takes phone and email.
+6 new tests (47 in all).
 
 ## Stage 6: web app
 - [ ] Monochrome design, phone and laptop, browser test

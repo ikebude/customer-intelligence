@@ -2,11 +2,12 @@
 
 Find the customers who are about to stop buying, see what each is worth, and know who to call first.
 
-> **Stage 4 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
+> **Stage 5 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
 > value, segments and an honest benchmark), accounts (businesses sign up, invite their team and make API
 > keys), and now each business's own data: upload customers, sales and complaints as CSV or Excel, then
-> train and judge a model on that business's own history, then read its scores, segments and call list.
-> The action loop, the web app and billing come next (see [tasks/todo.md](tasks/todo.md)).
+> train and judge a model on that business's own history, read its scores, segments and call list, and
+> run campaigns that measure what contacting customers actually saved. The web app, security and speed
+> work, and billing come next (see [tasks/todo.md](tasks/todo.md)).
 
 ## What it does
 
@@ -50,8 +51,8 @@ Reproduce: `pip install -r requirements-dev.txt`, then `python -m custintel.pipe
 - **Revenue is over-predicted by about a quarter.** The scale is set on a July cut-off whose six months
   include a busy December, while the test window (January to July) has none. With a year or more of a
   business's own history, the scale can follow its seasons.
-- **Value at risk is an expectation, not a saving.** No retention campaign was run; measuring what calls
-  actually save comes with the action loop in stage 5.
+- **Value at risk is an expectation, not a saving.** What contacting customers actually saves is measured
+  per campaign against a group kept aside (stage 5), once there are sales after the campaign.
 
 ## Accounts (stage 2)
 
@@ -86,7 +87,7 @@ A manager or owner uploads three tables. Only sales are required; the other two 
 | Table | Needs | Can also have |
 |---|---|---|
 | Sales (`transactions`) | customer, date, amount | payment method |
-| Customers | customer | name, city, how they found you, loyalty member, date joined |
+| Customers | customer | name, phone, email, city, how they found you, loyalty member, date joined |
 | Complaints (`interactions`) | customer, date, what happened | |
 
 - **Files as they come out of the till or the shop system.** CSV (commas, semicolons or tabs) or Excel
@@ -150,6 +151,36 @@ scores beside the model, so reading them is quick.
 | `GET /v1/call-list?size=50&format=json\|csv` | everyone | who to call first |
 | `POST /v1/scores/refresh` | manager+ | score again after new sales |
 
+## Campaigns and what they saved (stage 5)
+
+- **Start a campaign from the call list** (manager or owner): how many customers, optionally a segment or a
+  minimum chance of stopping, and the message staff will send. Customers already in an open campaign, or who
+  asked not to be contacted, are left out. Scores that are out of date have to be refreshed first.
+- **A group is kept aside at random** (20% unless set otherwise): in each block of customers with similar
+  value at risk, one is picked at random and not contacted. Nobody can hand them out or record a call to
+  them, because that would spoil the measurement.
+- **Calls are shared out** to people with the agent role or above, in turn or one by one. Each agent sees
+  only their own calls, with the customer's reasons, last order and usual basket.
+- **Drafts, not sending.** For each call the app fills the business's message with the customer's first name
+  and the business's name (only `{name}` and `{business}` are filled), and gives a WhatsApp link, a phone link
+  and an email draft when it has a number or address. Staff open them and send the message themselves.
+- **Outcomes:** spoke to them, said they'll buy again, unhappy, no answer, wrong number, moved to another shop,
+  or asked not to be contacted, with a note. "Asked not to be contacted" puts the customer on a list that
+  later campaigns respect until a manager takes them off.
+- **What it saved:** after 21 days or more of sales past the start (up to 90), the results compare everyone
+  picked for contact, reached or not, with the group kept aside: who bought again, revenue per customer, the
+  difference with a 95% range, and a plain verdict. When the range includes zero it says it can't tell yet.
+- Campaigns live in the workspace's own `actions.db`, are part of the owner's data download, and go when the
+  workspace is closed.
+
+| Endpoint | Who | What |
+|---|---|---|
+| `POST /v1/campaigns`, `POST /v1/campaigns/{id}/assign`, `/close` | manager+ | start, share out, stop |
+| `GET /v1/campaigns`, `/v1/campaigns/{id}`, `/v1/campaigns/{id}/results` | everyone | progress and results |
+| `GET /v1/my-calls` | agent+ (signed in) | my calls with drafts |
+| `POST /v1/campaigns/{id}/outcomes` | agent+ (own calls; managers any) | what happened |
+| `GET /v1/do-not-contact`, `DELETE /v1/do-not-contact/{customer}` | manager+ | the do-not-contact list |
+
 ## Where it came from
 
 This started as the customer-retention study in the
@@ -172,7 +203,8 @@ custintel/xlsx.py       Excel reader using only the standard library
 custintel/store.py      each workspace's own files
 custintel/training.py   a model per business and its scorecard
 custintel/scoring.py    today's scores, segments, call list, out-of-date checks
-custintel/account_api.py, data_api.py, scores_api.py, api.py   the API
+custintel/actions.py    campaigns, group kept aside, calls, outcomes, drafts, results
+custintel/*_api.py, api.py   the API
 custintel/mail.py       outbox and SMTP
 tests/                  tests, including one that proves features don't use the future
 ```

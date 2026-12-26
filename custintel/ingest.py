@@ -44,6 +44,8 @@ FIELDS: dict[str, dict[str, tuple[str, ...]]] = {
                                 "lead source"),
         "loyalty_member": ("loyalty", "loyalty member", "member", "vip", "loyalty programme", "loyalty program"),
         "name": ("name", "customer name", "full name"),
+        "email": ("email", "e-mail", "email address", "customer email"),
+        "phone": ("phone", "phone number", "mobile", "mobile number", "whatsapp", "telephone", "gsm"),
     },
     "interactions": {
         "customer_id": ("customer id", "customer_id", "customer", "client id", "account", "phone",
@@ -63,6 +65,7 @@ _KIND_WORDS = (
     ("complaint", ("complain", "complaint", "bad", "poor", "rude", "wrong", "broken", "damaged", "issue",
                    "unhappy", "angry", "quality", "problem")),
 )
+_EMAIL = re.compile(r"[^@\s<>\"',;]+@[^@\s<>\"',;]+\.[a-z]{2,}")
 _TRUE = {"1", "yes", "y", "true", "t", "member", "vip", "gold", "silver", "platinum"}
 
 
@@ -225,6 +228,9 @@ def parse(kind: str, rows: list[list[str]], mapping: dict[str, str] | None = Non
             rec["acquisition_channel"] = get("acquisition_channel")[:40] or "Unknown"
             rec["loyalty_member"] = int(_norm(get("loyalty_member")) in _TRUE)
             rec["name"] = get("name")[:80]
+            email = get("email").strip().lower()
+            rec["email"] = email if _EMAIL.fullmatch(email) and len(email) <= 254 else ""
+            rec["phone"] = re.sub(r"[^\d+]", "", get("phone"))[:20] if cols.get("phone") != cols["customer_id"] else ""
         out.append(rec)
         if len(out) > MAX_ROWS:
             raise IngestError(f"The file has more than {MAX_ROWS:,} rows. Split it and upload the parts.")

@@ -24,7 +24,7 @@ from custintel.auth import workspace_dir
 from custintel.ingest import KINDS
 
 COLUMNS = {
-    "customers": ["customer_id", "signup_date", "city", "acquisition_channel", "loyalty_member", "name"],
+    "customers": ["customer_id", "signup_date", "city", "acquisition_channel", "loyalty_member", "name", "email", "phone"],
     "transactions": ["customer_id", "date", "amount_ngn", "payment_method"],
     "interactions": ["customer_id", "date", "kind"],
 }
@@ -76,12 +76,14 @@ def load(ws: str, kind: str) -> pd.DataFrame:
     if not path.exists():
         return _empty(kind)
     dates = [c for c in ("date", "signup_date") if c in COLUMNS[kind]]
-    frame = pd.read_csv(path, dtype={"customer_id": str}, keep_default_na=False, na_values=[""],
+    frame = pd.read_csv(path, dtype={"customer_id": str, "phone": str, "name": str, "email": str},
+                        keep_default_na=False, na_values=[""],
                         parse_dates=dates)
+    frame = frame.reindex(columns=COLUMNS[kind])  # files saved before a column was added
     if kind == "customers":
         frame["loyalty_member"] = frame["loyalty_member"].fillna(0).astype(int)
-        for col in ("city", "acquisition_channel", "name"):
-            frame[col] = frame[col].fillna("")
+        for col in ("city", "acquisition_channel", "name", "email", "phone"):
+            frame[col] = frame[col].fillna("").astype(str)
     return frame
 
 
