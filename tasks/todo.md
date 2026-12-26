@@ -1,0 +1,38 @@
+# Customer Intelligence: SaaS plan
+
+Each stage is one pull request. Nothing merges without the owner's yes.
+
+## Stage 1: own repository and an honest core
+- [x] Only product code; no exercise files or the PwC workbook
+- [x] Made-up Nigerian retail business: customers, naira transactions, complaints
+- [x] Features as of a date that never look ahead (tested)
+- [x] Train on earlier dates, judge on a later one; calibrated model, baseline kept as a check
+- [x] Plain reasons, expected revenue, value at risk, segments, call list
+- [x] Pinned packages and Actions, pip-audit, Dependabot
+
+## Stage 2: accounts and workspaces
+- [ ] Sign-up, sign-in, workspaces, roles (owner, manager, agent, viewer), API keys, admin console, audit log
+
+## Stage 3: bring your own data
+- [ ] Upload customers and sales (CSV or Excel), match columns, check dates and amounts
+- [ ] Train and judge a model per business on its own history; show the scorecard and honest limits
+
+## Stage 4: scores
+- [ ] Churn risk with reasons, segments, expected revenue, value at risk, call list per workspace
+
+## Stage 5: action loop
+- [ ] Campaigns, call assignments, outcomes (kept, lost, no answer), a group not called to measure what calls save
+- [ ] WhatsApp click-to-chat and email drafts that staff send themselves
+
+## Stage 6: web app
+- [ ] Monochrome design, phone and laptop, browser test
+
+## Stage 7: security and speed
+- [ ] Hostile tests (other workspaces, uploads), headers, limits, data download and account deletion, timing report
+
+## Stage 8: billing and going live
+- [ ] Paystack plans (placeholder prices), user guide, privacy notice draft, Docker, Caddy, backups, GOING_LIVE.md
+
+## Owner decisions
+- Whether selling this beside 3Consulting's Customer-Intelligence-System is fine under his job terms
+- Host, domain, email provider, Paystack account, prices

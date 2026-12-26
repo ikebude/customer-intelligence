@@ -1,0 +1,65 @@
+{
+  "data": {
+    "customers": 3000,
+    "transactions": 44268,
+    "interactions": 2668,
+    "train_cutoffs": [
+      "2025-07-07",
+      "2025-08-04",
+      "2025-09-01"
+    ],
+    "test_cutoff": "2026-01-05",
+    "train_rows": 4219,
+    "test_customers": 2458,
+    "test_stop_rate": 0.1993,
+    "horizon_days": 90
+  },
+  "churn": {
+    "baseline": {
+      "pr_auc": 0.7061,
+      "pr_auc_ci95": [
+        0.6664,
+        0.7451
+      ],
+      "roc_auc": 0.8553,
+      "brier": 0.1195,
+      "recall_at_20pct": 0.6531,
+      "precision_at_20pct": 0.6504,
+      "recall_at_10pct": 0.4306,
+      "precision_at_10pct": 0.8577,
+      "best_possible_recall_at_20pct": 1.0
+    },
+    "champion": {
+      "pr_auc": 0.7076,
+      "pr_auc_ci95": [
+        0.6701,
+        0.7415
+      ],
+      "roc_auc": 0.8509,
+      "brier": 0.1027,
+      "recall_at_20pct": 0.6327,
+      "precision_at_20pct": 0.6301,
+      "recall_at_10pct": 0.4204,
+      "precision_at_10pct": 0.8374,
+      "best_possible_recall_at_20pct": 1.0
+    }
+  },
+  "revenue_180d": {
+    "predicted_total_ngn": 365952572,
+    "actual_total_ngn": 294957700,
+    "error_pct": 24.07,
+    "top_decile_share_of_actual": 0.2984
+  },
+  "call_list": {
+    "top_50_value_at_risk_ngn": 15041869,
+    "top_50_actually_stopped": 41
+  },
+  "segments": {
+    "At risk, high value": 365,
+    "Champions": 325,
+    "Drifting away": 526,
+    "Loyal": 436,
+    "Needs attention": 338,
+    "New or promising": 468
+  }
+}
