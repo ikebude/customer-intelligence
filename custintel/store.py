@@ -106,6 +106,8 @@ def save(ws: str, kind: str, new: pd.DataFrame, mode: str = "add") -> dict[str, 
         data = merged.to_csv(index=False, date_format="%Y-%m-%d").encode()
         write_bytes(folder(ws) / f"{kind}.csv", data)
         after = len(merged)
+        if after != before or mode == "replace" or kind == "customers":
+            _bump(ws)
     added = after - before
     return {"saved": int(added), "already_there": int(len(new) - added) if kind != "customers" else 0,
             "total": int(after)}
@@ -116,8 +118,22 @@ def clear(ws: str, kind: str) -> bool:
     with lock(ws):
         if path.exists():
             path.unlink()
+            _bump(ws)
             return True
     return False
+
+
+def data_version(ws: str) -> int:
+    """Goes up by one each time the workspace's data changes, so old scores can be spotted."""
+    path = folder(ws) / "data_version"
+    try:
+        return int(path.read_text().strip() or 0)
+    except (FileNotFoundError, ValueError):
+        return 0
+
+
+def _bump(ws: str) -> None:  # call with the workspace lock held
+    write_bytes(folder(ws) / "data_version", str(data_version(ws) + 1).encode())
 
 
 def summary(ws: str) -> dict[str, Any]:

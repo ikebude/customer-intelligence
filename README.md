@@ -2,11 +2,11 @@
 
 Find the customers who are about to stop buying, see what each is worth, and know who to call first.
 
-> **Stage 3 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
+> **Stage 4 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
 > value, segments and an honest benchmark), accounts (businesses sign up, invite their team and make API
 > keys), and now each business's own data: upload customers, sales and complaints as CSV or Excel, then
-> train and judge a model on that business's own history. Scores in the app, the action loop, the web
-> app and billing come next (see [tasks/todo.md](tasks/todo.md)).
+> train and judge a model on that business's own history, then read its scores, segments and call list.
+> The action loop, the web app and billing come next (see [tasks/todo.md](tasks/todo.md)).
 
 ## What it does
 
@@ -109,7 +109,8 @@ A manager or owner uploads three tables. Only sales are required; the other two 
 - **The scorecard says what it can't do.** It needs about 9 months of sales, at least 100 recent
   customers and 20 who left and 20 who stayed; below that it says so plainly instead of training. It
   checks predicted revenue only with about 15 months of sales, and lists every limit in plain words.
-- **Try it first.** `POST /v1/data/sample` fills the workspace with the made-up shop.
+- **Try it first.** `POST /v1/data/sample` fills the workspace with the made-up shop, its calendar moved
+  so its last week of sales is this week.
 
 On the made-up shop (judged on 2026-04-07, 2,591 customers, 24% left) the boosted model scores PR-AUC 0.74
 against 0.24 for picking at random, and predicted six-month revenue was 23% too high.
@@ -120,6 +121,34 @@ against 0.24 for picking at random, and predicted six-month revenue was 23% too 
 | `POST /v1/data/sample` | manager+ | the made-up shop |
 | `GET /v1/data` | everyone | rows, date range, customers and revenue per table |
 | `POST /v1/model/train`, `GET /v1/model/scorecard` | manager+ / everyone | train and read the scorecard |
+
+## Scores and the call list (stage 4)
+
+Training scores every customer who bought in the six months before the last sale, and saves the
+scores beside the model, so reading them is quick.
+
+- **Each customer:** chance of stopping in the next 90 days, value at risk, expected six-month revenue,
+  segment, days since the last order, and up to three plain reasons. One customer's page adds their last
+  ten orders and problems, and their place on the call list.
+- **Segments:** customers, average chance of stopping and value at risk in each, so you can see where the
+  money at risk sits.
+- **Call list:** the top customers by value at risk, how many of them are expected to leave, and what share
+  of all value at risk the list covers. As JSON or as a CSV for a spreadsheet; names that start with `=`,
+  `+`, `-` or `@` are written so a spreadsheet shows them and doesn't run them.
+- **Phone numbers** like `0803 123 4567` used as customer ids are written as `+2348031234567`, ready for
+  calls and, in stage 5, WhatsApp.
+- **Out of date is said out loud.** Every answer carries the scores' status. Uploading or removing data
+  marks them out of date until a manager refreshes them (`POST /v1/scores/refresh`, which scores again
+  with the saved model and doesn't retrain). Scores whose newest sale is more than two weeks old are
+  flagged too.
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /v1/scores?segment=&min_risk=&q=&sort=&limit=&offset=` | everyone | customers, sorted and filtered |
+| `GET /v1/scores/{customer}` | everyone | one customer |
+| `GET /v1/segments` | everyone | value at risk by segment |
+| `GET /v1/call-list?size=50&format=json\|csv` | everyone | who to call first |
+| `POST /v1/scores/refresh` | manager+ | score again after new sales |
 
 ## Where it came from
 
@@ -141,8 +170,9 @@ custintel/auth.py       who is asking and which workspace a request acts on
 custintel/ingest.py     reading uploads: column matching, dates, naira amounts, skipped rows
 custintel/xlsx.py       Excel reader using only the standard library
 custintel/store.py      each workspace's own files
-custintel/training.py   a model per business, its scorecard and today's scores
-custintel/account_api.py, data_api.py, api.py   the API
+custintel/training.py   a model per business and its scorecard
+custintel/scoring.py    today's scores, segments, call list, out-of-date checks
+custintel/account_api.py, data_api.py, scores_api.py, api.py   the API
 custintel/mail.py       outbox and SMTP
 tests/                  tests, including one that proves features don't use the future
 ```

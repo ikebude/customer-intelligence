@@ -28,7 +28,12 @@ the simpler model is used only when it ranks better and is as well calibrated. T
 with a plain message. 12 new tests (34 in all).
 
 ## Stage 4: scores
-- [ ] Churn risk with reasons, segments, expected revenue, value at risk, call list per workspace
+- [x] Churn risk with reasons, segments, expected revenue, value at risk, call list per workspace
+
+Review: scores are worked out at training (or on refresh with the saved model) and saved, so reads are
+quick. Every answer says if scores are out of date (data changed since, or newest sale over 14 days
+old). Call list as JSON or CSV with spreadsheet-formula protection; Nigerian phone numbers normalised.
+The made-up shop's dates are moved to this week when loaded. 7 new tests (41 in all).
 
 ## Stage 5: action loop
 - [ ] Campaigns, call assignments, outcomes (kept, lost, no answer), a group not called to measure what calls save
