@@ -64,7 +64,12 @@ is https. Files cached in memory by size, time and inode, copies handed out. Spe
 budgets; every page under 50 ms here. 9 new tests (59 in all).
 
 ## Stage 8: billing and going live
-- [ ] Paystack plans (placeholder prices), user guide, privacy notice draft, Docker, Caddy, backups, GOING_LIVE.md
+- [x] Paystack plans (placeholder prices), user guide, privacy notice draft, Docker, Caddy, backups, GOING_LIVE.md
+
+Review: Paystack ported from the owner's Expense Tracker (his choice, Dec 26); plans limit customers scored
+and people, enforced only when switched on. Backups include the model-signing key, so restored models load.
+Jobs loop replaces crontab lines. Docker image checked in CI (health, page, backup, drill, non-root).
+16 new tests (75 in all).
 
 ## Owner decisions
 - Whether selling this beside 3Consulting's Customer-Intelligence-System is fine under his job terms

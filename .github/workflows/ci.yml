@@ -49,3 +49,23 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Browser test
         run: pytest e2e
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - name: Build the image
+        run: docker build -t customer-intelligence .
+      - name: Start it and check it answers
+        run: |
+          docker run -d --name ci -p 8000:8000 --read-only --tmpfs /tmp --cap-drop ALL \
+            -v ci-data:/data customer-intelligence
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/ | grep -q "Customer Intelligence"
+          docker exec ci python -m custintel.backup
+          docker exec ci python -m custintel.backup drill
+          test "$(docker exec ci id -u)" = "10001"
+      - name: Show the logs if it failed
+        if: failure()
+        run: docker logs ci || true

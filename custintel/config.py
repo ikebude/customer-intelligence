@@ -57,4 +57,11 @@ def check_settings(settings: Settings) -> list[str]:
     public = os.getenv("CUSTINTEL_PUBLIC_URL", "")
     if public.startswith("http://") and not any(h in public for h in ("localhost", "127.0.0.1")):
         warnings.append("CUSTINTEL_PUBLIC_URL is not https: links in emails would send people to an unencrypted page.")
+    if os.getenv("CUSTINTEL_BILLING_ENFORCE", "0").strip() == "1" and not os.getenv(
+            "CUSTINTEL_PAYSTACK_SECRET_KEY", "").startswith(("sk_test_", "sk_live_")):
+        warnings.append("CUSTINTEL_BILLING_ENFORCE is on but Paystack isn't set up, so nobody can upgrade past a limit.")
+    if os.getenv("CUSTINTEL_PAYSTACK_SECRET_KEY", "").startswith("sk_test_") and public.startswith("https://"):
+        warnings.append("Paystack is using a test key on a public address: payments won't take real money.")
+    if settings.allow_signup and not os.getenv("CUSTINTEL_ADMIN_EMAILS", "").strip():
+        warnings.append("Sign-up is open but CUSTINTEL_ADMIN_EMAILS is empty, so nobody can reach the admin side.")
     return warnings

@@ -54,6 +54,25 @@ _WORKSPACE_ID_RE = re.compile(r"^ws_[0-9a-f]{16}$")
 _SCRYPT_N, _SCRYPT_R, _SCRYPT_P = 2**14, 8, 1
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS subscriptions (
+    workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE,
+    plan TEXT NOT NULL,
+    current_period_end REAL,
+    source TEXT,
+    updated_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS payments (
+    reference TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    plan TEXT NOT NULL,
+    amount_kobo INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    created_by INTEGER,
+    created_at REAL NOT NULL,
+    paid_at REAL,
+    detail TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_payments_ws ON payments(workspace_id, created_at);
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,

@@ -76,6 +76,10 @@ def refresh(ws: str) -> dict[str, Any]:
     path = store.folder(ws) / "model.joblib"
     if not path.exists():
         raise NoScores("No model yet. Upload your sales and train one.")
+    from custintel import billing
+    from custintel.auth import get_control_plane
+
+    billing.check_customers(get_control_plane(), ws, billing.active_customers(ws))
     version = store.data_version(ws)
     try:
         raw = signing.verified_bytes(path)  # refuse a model file that was changed on disk
