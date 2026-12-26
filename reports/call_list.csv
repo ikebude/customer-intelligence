@@ -1,0 +1,51 @@
+customer_id,segment,p_stop,value_at_risk_ngn,recency_days,orders_90d,avg_basket_ngn,reasons
+C00843,Drifting away,0.988,1124239.0,105,0.0,86075.0,hasn't bought for a while; is buying less than in the months before; was already buying less before
+C01720,"At risk, high value",0.707,939491.0,34,4.0,55343.0,hasn't bought for a while; had a late delivery recently; buys only now and then
+C00051,"At risk, high value",1.0,642747.0,122,0.0,48168.0,hasn't bought for a while; is overdue compared with their usual rhythm; is buying less than in the months before
+C01753,Drifting away,0.969,507960.0,96,0.0,43120.0,hasn't bought for a while; came through a channel that tends to leave; is buying less than in the months before
+C01759,"At risk, high value",1.0,467602.0,147,0.0,40433.0,hasn't bought for a while; is overdue compared with their usual rhythm; is a fairly new customer
+C00633,"At risk, high value",1.0,393822.0,127,0.0,34054.0,hasn't bought for a while; is overdue compared with their usual rhythm; is buying less than in the months before
+C00259,"At risk, high value",1.0,384884.0,110,0.0,25450.0,hasn't bought for a while; is overdue compared with their usual rhythm
+C02011,"At risk, high value",0.925,364146.0,42,5.0,16398.0,hasn't bought for a while; had a late delivery recently; came through a channel that tends to leave
+C02220,Drifting away,1.0,356621.0,104,0.0,26057.0,hasn't bought for a while; is overdue compared with their usual rhythm; is buying less than in the months before
+C00449,"At risk, high value",0.969,352768.0,76,2.0,13200.0,hasn't bought for a while; buys only now and then; is overdue compared with their usual rhythm
+C01552,"At risk, high value",1.0,350798.0,115,0.0,30333.0,hasn't bought for a while; is overdue compared with their usual rhythm
+C02985,Drifting away,0.942,324600.0,136,0.0,50333.0,hasn't bought for a while; is overdue compared with their usual rhythm; is buying less than in the months before
+C02908,"At risk, high value",0.934,319533.0,100,0.0,29586.0,hasn't bought for a while; is buying less than in the months before; was already buying less before
+C00499,"At risk, high value",0.889,316622.0,58,4.0,12600.0,hasn't bought for a while; is a fairly new customer; buys only now and then
+C02268,Drifting away,0.493,309314.0,77,2.0,37442.0,hasn't bought for a while; is overdue compared with their usual rhythm; is buying less than in the months before
+C01291,Drifting away,1.0,288878.0,128,0.0,28340.0,hasn't bought for a while; is buying less than in the months before; is overdue compared with their usual rhythm
+C00020,"At risk, high value",0.367,284214.0,24,5.0,30014.0,came through a channel that tends to leave; hasn't bought for a while; usually buys small baskets
+C01914,"At risk, high value",1.0,282558.0,126,0.0,21175.0,hasn't bought for a while; is overdue compared with their usual rhythm
+C01811,"At risk, high value",0.762,277516.0,60,2.0,16483.0,hasn't bought for a while; buys only now and then; is overdue compared with their usual rhythm
+C00997,"At risk, high value",0.722,276528.0,68,3.0,18917.0,hasn't bought for a while; came through a channel that tends to leave; is buying less than in the months before
+C02485,Drifting away,0.438,271256.0,62,1.0,40800.0,hasn't bought for a while; is buying less than in the months before; was already buying less before
+C01509,Drifting away,0.763,266902.0,56,3.0,28420.0,hasn't bought for a while; came through a channel that tends to leave; usually buys small baskets
+C00546,"At risk, high value",0.538,263414.0,23,4.0,22015.0,came through a channel that tends to leave; hasn't bought for a while; is overdue compared with their usual rhythm
+C02173,"At risk, high value",1.0,257862.0,87,1.0,12603.0,hasn't bought for a while; is overdue compared with their usual rhythm; is buying less than in the months before
+C00352,Drifting away,0.636,253727.0,86,1.0,49810.0,hasn't bought for a while; came through a channel that tends to leave; usually buys small baskets
+C01864,"At risk, high value",0.29,247379.0,45,2.0,63917.0,hasn't bought for a while; usually buys small baskets; is buying less than in the months before
+C00066,"At risk, high value",0.659,238177.0,50,2.0,27090.0,hasn't bought for a while; came through a channel that tends to leave; is overdue compared with their usual rhythm
+C00957,"At risk, high value",0.864,235129.0,87,1.0,18005.0,hasn't bought for a while; is overdue compared with their usual rhythm; is buying less than in the months before
+C01636,Drifting away,0.858,233652.0,57,1.0,45300.0,hasn't bought for a while; came through a channel that tends to leave; usually buys small baskets
+C02556,Needs attention,0.464,228337.0,10,1.0,78575.0,buys only now and then; usually buys small baskets; complained recently
+C00501,"At risk, high value",0.419,222193.0,39,6.0,23845.0,hasn't bought for a while; buys only now and then; was already buying less before
+C01112,"At risk, high value",0.233,217767.0,25,5.0,49981.0,hasn't bought for a while; had a late delivery recently; usually buys small baskets
+C00030,Drifting away,0.662,211939.0,95,0.0,37588.0,hasn't bought for a while; is a fairly new customer; is spending less lately
+C02902,"At risk, high value",0.706,208463.0,45,3.0,17477.0,hasn't bought for a while; came through a channel that tends to leave; was already buying less before
+C01641,Drifting away,0.486,208367.0,49,2.0,45800.0,buys only now and then; hasn't bought for a while; usually buys small baskets
+C01768,"At risk, high value",0.837,207202.0,67,4.0,10308.0,hasn't bought for a while; is overdue compared with their usual rhythm; came through a channel that tends to leave
+C00759,Drifting away,0.782,199966.0,77,2.0,20112.0,hasn't bought for a while; came through a channel that tends to leave; is overdue compared with their usual rhythm
+C02327,Drifting away,0.675,197883.0,84,2.0,23250.0,hasn't bought for a while; is overdue compared with their usual rhythm; buys only now and then
+C00454,Drifting away,0.758,197498.0,86,1.0,34875.0,hasn't bought for a while; buys only now and then; is spending less lately
+C01061,"At risk, high value",1.0,196156.0,102,0.0,14700.0,hasn't bought for a while; is overdue compared with their usual rhythm; is a fairly new customer
+C00889,"At risk, high value",0.228,194301.0,25,8.0,25672.0,hasn't bought for a while; is overdue compared with their usual rhythm; complained recently
+C00886,"At risk, high value",0.65,193908.0,75,2.0,30464.0,hasn't bought for a while; came through a channel that tends to leave; usually buys small baskets
+C01671,"At risk, high value",0.882,193272.0,118,0.0,22390.0,hasn't bought for a while; is overdue compared with their usual rhythm; is buying less than in the months before
+C02470,"At risk, high value",0.974,193223.0,113,0.0,24781.0,hasn't bought for a while; is overdue compared with their usual rhythm; is spending less lately
+C01909,Drifting away,1.0,192859.0,144,0.0,19610.0,hasn't bought for a while; is overdue compared with their usual rhythm
+C02282,Drifting away,0.312,192166.0,38,3.0,50008.0,hasn't bought for a while; usually buys small baskets; buys only now and then
+C02608,Drifting away,0.258,191383.0,25,3.0,47171.0,usually buys small baskets; hasn't bought for a while; asked for a refund
+C01497,Drifting away,1.0,191227.0,94,0.0,10861.0,hasn't bought for a while; is overdue compared with their usual rhythm; is buying less than in the months before
+C00476,"At risk, high value",0.42,188792.0,70,3.0,21994.0,hasn't bought for a while; is buying less than in the months before; was already buying less before
+C01905,"At risk, high value",0.705,182628.0,58,4.0,12654.0,hasn't bought for a while; buys only now and then; is buying less than in the months before
