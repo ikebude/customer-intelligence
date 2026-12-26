@@ -6,6 +6,7 @@ Stage 2: accounts, workspaces, people, API keys and the admin side.
 Stage 3: each business uploads its own customers, sales and complaints, and trains and judges a
 model on its own history.
 Stage 4: scores, segments and the call list for each business.
+Stage 5: campaigns, calls, outcomes, and what the calls saved against a group kept aside.
 """
 
 from __future__ import annotations
@@ -27,6 +28,9 @@ from custintel.bodylimit import BodySizeLimit
 from custintel.data_api import UPLOAD_PATHS
 from custintel.data_api import router as data_router
 from custintel.scores_api import router as scores_router
+from custintel.actions import ActionError
+from custintel.actions_api import action_error_handler
+from custintel.actions_api import router as actions_router
 from custintel.config import check_settings, get_settings
 
 log = logging.getLogger("custintel")
@@ -96,6 +100,8 @@ async def unexpected_error(_: Request, exc: Exception) -> JSONResponse:
 app.include_router(account_router)
 app.include_router(data_router)
 app.include_router(scores_router)
+app.include_router(actions_router)
+app.add_exception_handler(ActionError, action_error_handler)
 
 
 @app.get("/health")

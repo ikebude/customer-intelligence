@@ -53,7 +53,9 @@ def score_now(ws: str, final: model.ChurnModel, scale: float) -> pd.DataFrame:
     cur["reasons"] = ["; ".join(r) for r in final.reasons(cur)]
     names = customers.set_index("customer_id")["name"] if len(customers) else pd.Series(dtype=str)
     cur["name"] = cur["customer_id"].map(names).fillna("")
-    cur["phone"] = [nigerian_phone(c) for c in cur["customer_id"]]
+    phones = customers.set_index("customer_id")["phone"] if len(customers) else pd.Series(dtype=str)
+    listed = cur["customer_id"].map(phones).fillna("")
+    cur["phone"] = [nigerian_phone(p) or nigerian_phone(c) for p, c in zip(listed, cur["customer_id"])]
     cur["cutoff"] = now
     return cur[SCORE_COLS + ["cutoff"]].sort_values("value_at_risk_ngn", ascending=False, kind="stable")
 
