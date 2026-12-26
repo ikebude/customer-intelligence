@@ -46,7 +46,13 @@ campaigns. Message templates fill only {name} and {business}. Customer list now 
 6 new tests (47 in all).
 
 ## Stage 6: web app
-- [ ] Monochrome design, phone and laptop, browser test
+- [x] Monochrome design, phone and laptop, browser test
+
+Review: served by the API at / from three files, no build step and no outside scripts. Strict page policy
+(script-src 'self', no inline scripts or style attributes); all data put on the page as text. Session token
+in sessionStorage, sent as a header. Every API path the app calls is checked to exist. Browser journey
+(Playwright 1.66.1) runs as its own GitHub job. General rate limit raised from 60 to 300 a minute, since one
+office can share an address. 3 new tests here (50 in all) plus the browser test on GitHub.
 
 ## Stage 7: security and speed
 - [ ] Hostile tests (other workspaces, uploads), headers, limits, data download and account deletion, timing report
