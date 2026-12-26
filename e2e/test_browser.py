@@ -118,8 +118,8 @@ def test_customer_data_shows_as_text_never_runs(page: Page):
     page.get_by_role("link", name="Your data", exact=True).click()
     sales = "customer,date,amount\n" + "".join(
         f"C{i:03d},2026-0{1 + i % 9}-1{i % 9},{1000 + i}\n" for i in range(300))
-    name = '<img src=x onerror="window.pwned=1">'
-    customers = f'customer id,name\nC001,"{name}"\n'
+    name = "<img src=x onerror=window.pwned=1>"
+    customers = f"customer id,name\nC001,{name}\n"
     cards = page.locator("section.card")
     for title, body in (("Sales", sales), ("Customer list", customers)):
         card = cards.filter(has=page.get_by_role("heading", name=title, exact=True))
