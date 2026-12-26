@@ -16,7 +16,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from custintel import features, model, store, value
+from custintel import features, model, signing, store, value
 
 SCORE_COLS = ["customer_id", "name", "phone", "segment", "p_stop", "value_at_risk_ngn", "predicted_revenue_180d",
               "recency_days", "orders_90d", "orders", "spend", "avg_basket_ngn", "complaints_90d", "reasons"]
@@ -77,7 +77,11 @@ def refresh(ws: str) -> dict[str, Any]:
     if not path.exists():
         raise NoScores("No model yet. Upload your sales and train one.")
     version = store.data_version(ws)
-    saved = joblib.load(path)  # written only by this server, into a folder only it can read
+    try:
+        raw = signing.verified_bytes(path)  # refuse a model file that was changed on disk
+    except signing.BadSignature as exc:
+        raise NoScores(str(exc)) from exc
+    saved = joblib.load(io.BytesIO(raw))
     scores = score_now(ws, saved["model"], saved["scale"])
     return save_scores(ws, scores, saved.get("trained_at", ""), version)
 
@@ -100,8 +104,8 @@ def load(ws: str) -> pd.DataFrame:
     path = store.folder(ws) / "scores.csv"
     if not path.exists():
         raise NoScores("No scores yet. Upload your sales and train a model.")
-    frame = pd.read_csv(path, dtype={"customer_id": str, "phone": str, "name": str}, keep_default_na=False)
-    return frame
+    return store.cached_csv(path, lambda p: pd.read_csv(p, dtype={"customer_id": str, "phone": str, "name": str},
+                                                         keep_default_na=False))
 
 
 def _row(r: pd.Series) -> dict[str, Any]:

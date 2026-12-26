@@ -7,3 +7,4 @@ data/*.csv
 *.joblib
 data/control.db*
 data/workspaces/
+reports/speed.json

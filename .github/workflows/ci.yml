@@ -26,6 +26,8 @@ jobs:
         run: pytest
       - name: Benchmark
         run: python -m custintel.pipeline
+      - name: Speed check
+        run: python -m custintel.speed --check
       - name: Known security problems in Python packages
         run: |
           pip install pip-audit==2.10.1

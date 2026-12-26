@@ -22,7 +22,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from custintel import ingest, store, training, xlsx
 from custintel.auth import Principal, can_manage, can_read, get_control_plane
-from custintel.security import rate_limit_default
+from custintel.security import limiter, rate_limit_default
 
 router = APIRouter(dependencies=[Depends(rate_limit_default)])
 Kind = Literal["customers", "transactions", "interactions"]
@@ -31,6 +31,7 @@ UPLOAD_PATHS = {f"/v1/data/{k}": MAX_UPLOAD for k in ingest.KINDS} | {
     f"/v1/data/{k}/preview": MAX_UPLOAD for k in ingest.KINDS}
 SHOW_SKIPPED = 50
 _training: set[str] = set()
+TRAININGS_PER_HOUR = 10  # training takes a few seconds of the server's full attention
 
 
 def _log(who: Principal, action: str, detail: str) -> None:
@@ -127,6 +128,10 @@ async def sample(who: Principal = Depends(can_manage)) -> dict[str, Any]:
 async def train(who: Principal = Depends(can_manage)) -> dict[str, Any]:
     if who.ws in _training:
         raise HTTPException(409, "A model is already training for this workspace.")
+    wait = limiter.hit(f"train:{who.ws}", TRAININGS_PER_HOUR, 3600)
+    if wait is not None:
+        raise HTTPException(429, f"You can train {TRAININGS_PER_HOUR} times an hour. Try again in "
+                                 f"{max(1, round(wait / 60))} minutes.", headers={"Retry-After": str(int(wait) + 1)})
     _training.add(who.ws)
     try:
         card = await run_in_threadpool(training.train, who.ws)

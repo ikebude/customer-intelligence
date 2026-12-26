@@ -2,12 +2,12 @@
 
 Find the customers who are about to stop buying, see what each is worth, and know who to call first.
 
-> **Stage 6 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
+> **Stage 7 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
 > value, segments and an honest benchmark), accounts (businesses sign up, invite their team and make API
 > keys), and now each business's own data: upload customers, sales and complaints as CSV or Excel, then
 > train and judge a model on that business's own history, read its scores, segments and call list, and
 > run campaigns that measure what contacting customers actually saved, all from a web app that works on a
-> phone. Security and speed work, then billing and going live, come next (see [tasks/todo.md](tasks/todo.md)).
+> phone, checked for security and speed. Billing and going live come next (see [tasks/todo.md](tasks/todo.md)).
 
 ## What it does
 
@@ -77,6 +77,32 @@ API (settings in [.env.example](.env.example)).
   their one-time token after `#` and the app removes it from the address bar at once.
 - A browser test (`e2e/`, Playwright) runs on GitHub: sign up, the made-up shop, scores, a customer, the
   call list download, a campaign, a call recorded, customer data that tries to run as code, and phone width.
+
+## Security and speed (stage 7)
+
+- **Every endpoint is checked** by a test that walks the whole API: nothing answers without signing in,
+  nothing answers another business, and viewers can read but never change anything.
+- **Saved models are signed.** A model file is a Python pickle, and loading one can run code. Each is signed
+  with a key kept beside the control database (or `CUSTINTEL_MODEL_KEY`), and a file that was changed or
+  swapped is refused.
+- **Training is limited** to 10 times an hour per business, one at a time.
+- **Errors** say nothing about the inside of the server, only a request id to quote; every answer carries
+  `X-Request-Id`, and the log has one line per request with no query strings, bodies or customer data.
+- **HTTPS:** when `CUSTINTEL_PUBLIC_URL` starts with `https://`, browsers are told to use HTTPS only.
+- **Already in place from earlier stages:** passwords hashed with scrypt, sessions and API keys stored only
+  as hashes, sign-in throttled, sessions ended on a password change or reset, upload size limits, Excel
+  files with XML tricks or huge unpacked sizes refused, spreadsheet formulas in downloads neutralised, a
+  strict page policy and data shown only as text in the web app.
+- **Speed:** files are read once and kept in memory until they change. `python -m custintel.speed --check`
+  times the busiest requests on the made-up shop and fails if any is over budget; it runs in CI.
+
+| Request (3,000 customers) | p95 here | Budget |
+|---|---:|---:|
+| Upload 44,000 sales | 0.7 s | 15 s |
+| Train on 78 weeks of sales | 5.4 s | 60 s |
+| Customers page, search, segments, one customer | under 20 ms | 300–400 ms |
+| Call list (200), CSV (500) | 22 ms, 37 ms | 400 ms, 600 ms |
+| My calls, record a call | 17 ms, 14 ms | 600 ms, 200 ms |
 
 ## Accounts (stage 2)
 
@@ -228,6 +254,8 @@ custintel/scoring.py    today's scores, segments, call list, out-of-date checks
 custintel/actions.py    campaigns, group kept aside, calls, outcomes, drafts, results
 custintel/*_api.py, api.py   the API
 custintel/web/          the web app: index.html, app.js, app.css
+custintel/signing.py    signatures on saved models
+custintel/speed.py      the speed check
 e2e/                    the browser test
 custintel/mail.py       outbox and SMTP
 tests/                  tests, including one that proves features don't use the future

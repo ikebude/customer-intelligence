@@ -13,6 +13,9 @@ Stage 6: the web app, served at / from custintel/web (no build step, no outside 
 from __future__ import annotations
 
 import logging
+import os
+import time
+import uuid
 from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import Any
@@ -36,6 +39,7 @@ from custintel.actions_api import router as actions_router
 from custintel.config import check_settings, get_settings
 
 log = logging.getLogger("custintel")
+access = logging.getLogger("custintel.access")
 
 
 @asynccontextmanager
@@ -58,8 +62,17 @@ app.add_middleware(BodySizeLimit, max_bytes=64 * 1024, limits=UPLOAD_PATHS)
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    started = time.perf_counter()
+    request_id = uuid.uuid4().hex[:16]
+    request.state.request_id = request_id
     response = await call_next(request)
+    # One line per request: no query string, no body, no user data.
+    access.info("%s %s %s %.0fms %s", request.method, request.url.path, response.status_code,
+                (time.perf_counter() - started) * 1000, request_id)
     h = response.headers
+    h["X-Request-Id"] = request_id
+    if os.getenv("CUSTINTEL_PUBLIC_URL", "").startswith("https://"):
+        h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "no-referrer")
@@ -97,10 +110,12 @@ async def account_error_handler(_: Request, exc: AccountError) -> JSONResponse:
 
 
 @app.exception_handler(Exception)
-async def unexpected_error(_: Request, exc: Exception) -> JSONResponse:
-    """Log the details; tell the caller nothing about the inside of the server."""
-    log.exception("Unhandled error", exc_info=exc)
-    return JSONResponse({"detail": "Something went wrong on our side. Please try again."}, status_code=500)
+async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    """Log the details; tell the caller nothing about the inside of the server, only an id to quote."""
+    request_id = getattr(request.state, "request_id", "")
+    log.exception("Unhandled error %s", request_id, exc_info=exc)
+    return JSONResponse({"detail": "Something went wrong on our side. Please try again.", "request_id": request_id},
+                        status_code=500)
 
 
 app.include_router(account_router)
