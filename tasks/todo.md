@@ -18,8 +18,14 @@ keys, login throttle, outbox), made business-only with four roles; each workspac
 folder; keys act as managers; data download and account deletion from the start; 15 new tests.
 
 ## Stage 3: bring your own data
-- [ ] Upload customers and sales (CSV or Excel), match columns, check dates and amounts
-- [ ] Train and judge a model per business on its own history; show the scorecard and honest limits
+- [x] Upload customers and sales (CSV or Excel), match columns, check dates and amounts
+- [x] Train and judge a model per business on its own history; show the scorecard and honest limits
+
+Review: uploads are the request body (no multipart package needed), up to 20 MB, CSV or .xlsx read with
+the standard library (XML entities and zip bombs refused). Rows that can't be used are listed by line.
+Same file twice isn't double-counted. Dates for learning and testing come from each business's own range;
+the simpler model is used only when it ranks better and is as well calibrated. Too little data is refused
+with a plain message. 12 new tests (34 in all).
 
 ## Stage 4: scores
 - [ ] Churn risk with reasons, segments, expected revenue, value at risk, call list per workspace

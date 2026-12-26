@@ -2,8 +2,9 @@
 
     uvicorn custintel.api:app
 
-Stage 2: accounts, workspaces, people, API keys and the admin side. Data uploads, scores and the
-call list are added to this app in later stages.
+Stage 2: accounts, workspaces, people, API keys and the admin side.
+Stage 3: each business uploads its own customers, sales and complaints, and trains and judges a
+model on its own history. Scores and the call list come in stage 4.
 """
 
 from __future__ import annotations
@@ -22,6 +23,8 @@ from custintel.account_api import router as account_router
 from custintel.accounts import AccountError
 from custintel.auth import Principal, can_read, get_control_plane
 from custintel.bodylimit import BodySizeLimit
+from custintel.data_api import UPLOAD_PATHS
+from custintel.data_api import router as data_router
 from custintel.config import check_settings, get_settings
 
 log = logging.getLogger("custintel")
@@ -42,7 +45,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(BodySizeLimit, max_bytes=64 * 1024, limits={})
+app.add_middleware(BodySizeLimit, max_bytes=64 * 1024, limits=UPLOAD_PATHS)
 
 
 @app.middleware("http")
@@ -89,6 +92,7 @@ async def unexpected_error(_: Request, exc: Exception) -> JSONResponse:
 
 
 app.include_router(account_router)
+app.include_router(data_router)
 
 
 @app.get("/health")
