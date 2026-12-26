@@ -2,9 +2,10 @@
 
 Find the customers who are about to stop buying, see what each is worth, and know who to call first.
 
-> **Stage 1 of 8.** This repository holds the product's core: a made-up Nigerian retail business, the
-> churn model, customer value and segments, and an honest benchmark. Accounts, uploads, the web app and
-> billing come in later stages (see [tasks/todo.md](tasks/todo.md)).
+> **Stage 2 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
+> value, segments and an honest benchmark) plus accounts: businesses sign up, invite their team and make
+> API keys. Uploads, scores in the app, the action loop, the web app and billing come next (see
+> [tasks/todo.md](tasks/todo.md)).
 
 ## What it does
 
@@ -51,6 +52,32 @@ Reproduce: `pip install -r requirements-dev.txt`, then `python -m custintel.pipe
 - **Value at risk is an expectation, not a saving.** No retention campaign was run; measuring what calls
   actually save comes with the action loop in stage 5.
 
+## Accounts (stage 2)
+
+Run the API with `uvicorn custintel.api:app` (settings in [.env.example](.env.example)).
+
+- **Sign up** with an email, a password and the business's name: you become the owner of that
+  business's workspace, which gets its own data folder (readable only by the server's user).
+- **Roles:** owner (people, API keys, closing the workspace), manager (upload data, train, run
+  campaigns), agent (work through assigned calls) and viewer (read reports).
+- **API keys** (`X-API-Key: cik_...`) act on their own workspace with manager rights, never people or keys.
+  They are shown once and stored only as a hash.
+- **One business can't see another's.** A workspace you're not in answers "not found", the same as one
+  that doesn't exist.
+- Password reset, email check and invitations go through an outbox and are sent when SMTP is set.
+- Owners can download everything in the workspace; anyone can delete their account (password and `DELETE`).
+- Platform admins (`CUSTINTEL_ADMIN_EMAILS`) list workspaces and users, suspend a workspace, and see
+  which emails are waiting, never their contents.
+
+| Endpoint | Who | What |
+|---|---|---|
+| `POST /v1/auth/signup`, `/login`, `/logout`, `/password-reset`, `/verify-email` | anyone | the usual |
+| `GET /v1/me`, `POST /v1/me/password`, `/v1/me/delete`, `/v1/me/weekly-emails` | signed in | your account |
+| `POST /v1/workspaces`, `PATCH /v1/workspaces/{id}`, `POST /v1/workspaces/{id}/close` | owner | businesses |
+| `GET/POST /v1/workspaces/{id}/members`, `/invites`, `/api-keys`, `GET /audit`, `GET /data` | owner (members list: everyone) | people, keys, log, download |
+| `GET /v1/workspace` | any role or key | which workspace a request acts on |
+| `GET /v1/admin/workspaces`, `/users`, `/emails`, `/audit`, `POST .../suspend` | platform admins | the admin side |
+
 ## Where it came from
 
 This started as the customer-retention study in the
@@ -66,6 +93,10 @@ custintel/features.py   one row per customer as of a date, never looking ahead
 custintel/model.py      baseline and calibrated model, budget metrics, reasons
 custintel/value.py      expected revenue, value at risk, segments
 custintel/pipeline.py   the benchmark that writes reports/
+custintel/accounts.py   accounts, workspaces, roles, sessions, API keys, audit log (control.db)
+custintel/auth.py       who is asking and which workspace a request acts on
+custintel/account_api.py, api.py   the API
+custintel/mail.py       outbox and SMTP
 tests/                  tests, including one that proves features don't use the future
 ```
 
