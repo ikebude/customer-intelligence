@@ -14,6 +14,7 @@ import os
 import shutil
 import tempfile
 import threading
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -71,10 +72,39 @@ def _empty(kind: str) -> pd.DataFrame:
     return frame
 
 
+_cache: "OrderedDict[str, tuple[tuple[int, int, int], pd.DataFrame]]" = OrderedDict()
+_cache_lock = threading.Lock()
+CACHE_ENTRIES = 64
+
+
+def cached_csv(path: Path, read) -> pd.DataFrame:
+    """Read a file once and keep it until it changes (by size and modification time).
+
+    Every caller gets its own copy, so changing what it got can't change what others see."""
+    st = path.stat()
+    stamp = (st.st_mtime_ns, st.st_size, st.st_ino)  # a rewrite makes a new file, so a new inode
+    key = str(path)
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit and hit[0] == stamp:
+            _cache.move_to_end(key)
+            return hit[1].copy()
+    frame = read(path)
+    with _cache_lock:
+        _cache[key] = (stamp, frame)
+        while len(_cache) > CACHE_ENTRIES:
+            _cache.popitem(last=False)
+    return frame.copy()
+
+
 def load(ws: str, kind: str) -> pd.DataFrame:
     path = folder(ws) / f"{kind}.csv"
     if not path.exists():
         return _empty(kind)
+    return cached_csv(path, lambda p: _read(p, kind))
+
+
+def _read(path: Path, kind: str) -> pd.DataFrame:
     dates = [c for c in ("date", "signup_date") if c in COLUMNS[kind]]
     frame = pd.read_csv(path, dtype={"customer_id": str, "phone": str, "name": str, "email": str},
                         keep_default_na=False, na_values=[""],

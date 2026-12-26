@@ -20,7 +20,7 @@ from typing import Any
 import joblib
 import pandas as pd
 
-from custintel import features, model, scoring, store, value
+from custintel import features, model, scoring, signing, store, value
 
 MIN_TEST_CUSTOMERS = 100
 MIN_CLASS = 20
@@ -158,7 +158,9 @@ def train(ws: str, seed: int = 42) -> dict[str, Any]:
     with store.lock(ws):
         buf = BytesIO()
         joblib.dump({"model": final, "scale": scale, "trained_at": card["trained_at"]}, buf)
-        store.write_bytes(folder / "model.joblib", buf.getvalue())
+        model_bytes = buf.getvalue()
+        store.write_bytes(folder / "model.joblib.sig", signing.sign(model_bytes).encode())
+        store.write_bytes(folder / "model.joblib", model_bytes)
         store.write_bytes(folder / "scorecard.json", (json.dumps(card, indent=2) + "\n").encode())
         scoring.save_scores(ws, scores, card["trained_at"], version)
     return card

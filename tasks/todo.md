@@ -55,7 +55,13 @@ in sessionStorage, sent as a header. Every API path the app calls is checked to 
 office can share an address. 3 new tests here (50 in all) plus the browser test on GitHub.
 
 ## Stage 7: security and speed
-- [ ] Hostile tests (other workspaces, uploads), headers, limits, data download and account deletion, timing report
+- [x] Hostile tests (other workspaces, uploads), headers, limits, data download and account deletion, timing report
+
+Review: a test walks every API route (strangers, another business, viewers). Saved models signed (HMAC,
+key beside control.db or CUSTINTEL_MODEL_KEY); a changed file is refused. Training 10 an hour per business.
+Request ids on every answer and in the one-line access log; 500s carry only the id. HSTS when the public URL
+is https. Files cached in memory by size, time and inode, copies handed out. Speed check in CI with
+budgets; every page under 50 ms here. 9 new tests (59 in all).
 
 ## Stage 8: billing and going live
 - [ ] Paystack plans (placeholder prices), user guide, privacy notice draft, Docker, Caddy, backups, GOING_LIVE.md
