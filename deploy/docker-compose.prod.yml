@@ -1,0 +1,65 @@
+# One server: Customer Intelligence behind Caddy, which handles HTTPS.
+#   cp deploy/.env.example deploy/.env    # then fill it in
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CUSTINTEL_TRUST_PROXY: "1"
+      ALLOWED_ORIGINS: https://${CUSTINTEL_DOMAIN}
+      CUSTINTEL_PUBLIC_URL: https://${CUSTINTEL_DOMAIN}
+    volumes:
+      - custintel-data:/data
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  jobs:
+    # Emails every 5 minutes, a checked backup every night, the weekly email on Mondays.
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CUSTINTEL_PUBLIC_URL: https://${CUSTINTEL_DOMAIN}
+    command: ["python", "-m", "custintel.jobs"]
+    volumes:
+      - custintel-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    healthcheck:
+      disable: true
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CUSTINTEL_DOMAIN: ${CUSTINTEL_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  custintel-data:
+  caddy-data:
+  caddy-config:

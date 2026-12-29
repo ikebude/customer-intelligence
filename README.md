@@ -2,12 +2,14 @@
 
 Find the customers who are about to stop buying, see what each is worth, and know who to call first.
 
-> **Stage 7 of 8.** The product's core (a made-up Nigerian retail business, the churn model, customer
+> **All 8 stages built.** The product's core (a made-up Nigerian retail business, the churn model, customer
 > value, segments and an honest benchmark), accounts (businesses sign up, invite their team and make API
 > keys), and now each business's own data: upload customers, sales and complaints as CSV or Excel, then
 > train and judge a model on that business's own history, read its scores, segments and call list, and
 > run campaigns that measure what contacting customers actually saved, all from a web app that works on a
-> phone, checked for security and speed. Billing and going live come next (see [tasks/todo.md](tasks/todo.md)).
+> phone, checked for security and speed, with Paystack plans, backups and a one-server setup with HTTPS.
+> What's left before real customers is the owner's: a server, a domain, email, a Paystack account, prices
+> and the privacy notice's details (see [docs/GOING_LIVE.md](docs/GOING_LIVE.md)).
 
 ## What it does
 
@@ -77,6 +79,23 @@ API (settings in [.env.example](.env.example)).
   their one-time token after `#` and the app removes it from the address bar at once.
 - A browser test (`e2e/`, Playwright) runs on GitHub: sign up, the made-up shop, scores, a customer, the
   call list download, a campaign, a call recorded, customer data that tries to run as code, and phone width.
+
+## Plans, backups and going live (stage 8)
+
+- **Plans with Paystack:** Starter (free, up to 3,000 customers scored, 3 people), Growth and Business
+  (placeholder prices ₦15,000 and ₦45,000 a month; set `CUSTINTEL_PRICE_*_NGN`). Owners pay on Paystack's
+  own page; a signed webhook (or asking Paystack directly) adds a month; wrong amounts or currencies
+  change nothing; a lapsed plan falls back to Starter after 3 days. Limits are shown always and enforced
+  only when `CUSTINTEL_BILLING_ENFORCE=1`. Admins can give a plan by hand for pilots and transfers.
+- **Backups:** `python -m custintel.backup` copies the accounts database, every business's folder and the
+  model-signing key into one file (SQLite copied safely while running), keeps the newest 14, and `drill`
+  checks one opens. `restore` puts one back.
+- **Jobs:** `python -m custintel.jobs` sends waiting emails every 5 minutes, makes and checks a backup
+  nightly, and sends the weekly email (top 10 to call, campaigns, out-of-date warnings) on Mondays.
+- **One server:** `Dockerfile` (non-root, read-only, health check) and `deploy/` (Caddy for HTTPS with an
+  upload cap, the app, the jobs). CI builds the image, starts it and runs a backup and drill inside it.
+- **Guides:** [docs/GOING_LIVE.md](docs/GOING_LIVE.md), [docs/USER_GUIDE.md](docs/USER_GUIDE.md), a draft
+  [privacy notice](docs/PRIVACY.md) to complete and have checked, and [SECURITY.md](SECURITY.md).
 
 ## Security and speed (stage 7)
 
@@ -256,6 +275,13 @@ custintel/*_api.py, api.py   the API
 custintel/web/          the web app: index.html, app.js, app.css
 custintel/signing.py    signatures on saved models
 custintel/speed.py      the speed check
+custintel/billing.py    plans and Paystack payments
+custintel/backup.py     backups, restore and the drill
+custintel/weekly.py     the weekly email
+custintel/jobs.py       emails, nightly backups, the weekly email
+custintel/serve.py      starts the server
+deploy/, Dockerfile     one server with Caddy and HTTPS
+docs/                   going live, user guide, draft privacy notice
 e2e/                    the browser test
 custintel/mail.py       outbox and SMTP
 tests/                  tests, including one that proves features don't use the future

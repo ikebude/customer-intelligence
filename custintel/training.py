@@ -57,6 +57,10 @@ def train(ws: str, seed: int = 42) -> dict[str, Any]:
         raise NotEnoughData("Upload your sales first.")
     started = time.perf_counter()
     version = store.data_version(ws)
+    from custintel import billing
+    from custintel.auth import get_control_plane
+
+    billing.check_customers(get_control_plane(), ws, billing.active_customers(ws))
     first, last = tx["date"].min(), tx["date"].max()
     train_cuts, test_cut = _cutoffs(first, last)
     build = lambda c, lab=True: features.build(customers, tx, inter, c, with_label=lab)  # noqa: E731

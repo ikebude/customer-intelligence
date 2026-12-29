@@ -190,7 +190,7 @@ async function handleEmailLink(kind, token) {
 const PAGES = [
   ["overview", "Overview", "viewer"], ["data", "Your data", "viewer"], ["model", "Model", "viewer"],
   ["customers", "Customers", "viewer"], ["call-list", "Call list", "viewer"], ["campaigns", "Campaigns", "viewer"],
-  ["my-calls", "My calls", "agent"], ["team", "Team", "viewer"], ["account", "Account", "viewer"],
+  ["my-calls", "My calls", "agent"], ["team", "Team", "viewer"], ["plan", "Plan", "viewer"], ["account", "Account", "viewer"],
 ];
 
 async function start() {
@@ -242,6 +242,12 @@ async function loadPage(pageId, render) {
 }
 
 function route() {
+  // Back from Paystack's checkout: ?reference=ci_... on the address. Check it, then tidy the address.
+  const ref = new URLSearchParams(location.search).get("reference");
+  if (ref && /^ci_[0-9a-f]{24}$/.test(ref)) {
+    history.replaceState(null, "", "/#/plan");
+    sessionStorage.setItem("ci_paid_ref", ref);
+  }
   const hash = location.hash;
   const link = hash.match(/^#(reset|verify|invite)=([A-Za-z0-9_\-.]{10,200})$/);
   if (link) return handleEmailLink(link[1], link[2]);
@@ -251,7 +257,8 @@ function route() {
   const rest = hash.split("/").slice(2);
   const renderers = {
     overview: pageOverview, data: pageData, model: pageModel, customers: () => pageCustomers(rest[0]),
-    "call-list": pageCallList, campaigns: () => pageCampaigns(rest[0]), "my-calls": pageMyCalls, team: pageTeam, account: pageAccount,
+    "call-list": pageCallList, campaigns: () => pageCampaigns(rest[0]), "my-calls": pageMyCalls, team: pageTeam, plan: pagePlan,
+    account: pageAccount,
   };
   const found = PAGES.find(([id, , role]) => id === page && can(role));
   return loadPage(found ? page : "overview", renderers[found ? page : "overview"]);
@@ -674,6 +681,52 @@ function removeButton(path, label) {
   const b = h("button", { class: "danger", type: "button" }, label);
   b.addEventListener("click", busy(b, async () => { if (confirm(`${label}?`)) { await api("DELETE", path); route(); } }));
   return b;
+}
+
+// ---- Plan --------------------------------------------------------------------------------
+
+async function pagePlan(main) {
+  const out = h("div");
+  const ref = sessionStorage.getItem("ci_paid_ref");
+  if (ref && can("owner")) {
+    sessionStorage.removeItem("ci_paid_ref");
+    try { await api("POST", `/v1/workspaces/${state.ws}/billing/verify`, { json: { reference: ref } }); out.append(notice("good", "Thank you. Your payment went through.")); }
+    catch (err) { out.append(notice("warn", `We couldn't confirm the payment yet: ${errText(err)} It's checked again when Paystack tells us.`)); }
+  }
+  const b = await api("GET", `/v1/workspaces/${state.ws}/billing`);
+  const until = b.current_period_end ? new Date(b.current_period_end * 1000).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) : null;
+  const rows = b.plans.map((p) => {
+    const current = p.code === b.plan.code;
+    let action = null;
+    if (can("owner") && p.price_ngn > 0 && b.payments_enabled) {
+      action = h("button", { class: current ? "secondary" : "" }, current ? "Pay for another month" : `Choose ${p.name}`);
+      action.addEventListener("click", busy(action, async () => {
+        try {
+          const r = await api("POST", `/v1/workspaces/${state.ws}/billing/checkout`, { json: { plan: p.code } });
+          const url = new URL(r.authorization_url);
+          if (url.protocol === "https:" && url.hostname.endsWith(".paystack.com")) location.assign(url.href);
+        } catch (err) { out.replaceChildren(notice("bad", errText(err))); }
+      }));
+    }
+    return h("tr", {}, h("td", {}, h("strong", {}, p.name), current ? [" ", h("span", { class: "pill" }, "your plan")] : null),
+      h("td", { class: "num" }, p.price_ngn ? `${naira.format(p.price_ngn)} a month` : "Free"),
+      h("td", { class: "num" }, `${num.format(p.customers)} customers`), h("td", { class: "num" }, `${num.format(p.people)} people`),
+      h("td", { class: "num" }, action));
+  });
+  const content = [head("Plan", until ? `${b.plan.name}, paid until ${until}.` : `${b.plan.name}.`), out,
+    b.lapsed ? notice("warn", "The last paid month has ended, so the Starter plan applies until the next payment.") : null,
+    h("div", { class: "grid two" },
+      stat("Customers scored", `${num.format(b.usage.customers)} of ${num.format(b.plan.customers)}`, "who bought in the last six months"),
+      stat("People", `${num.format(b.usage.people)} of ${num.format(b.plan.people)}`, "invitations included")),
+    card(h("h2", {}, "Plans"), h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {}, rows))),
+      !b.payments_enabled ? h("p", { class: "muted small" }, "Online payment isn't switched on for this server yet.") : null,
+      h("p", { class: "muted small" }, "You pay on Paystack's own page; no card details reach this app. Each payment adds a month."))];
+  if (b.payments && b.payments.length) {
+    content.push(card(h("h2", {}, "Payments"), h("table", {}, h("tbody", {}, b.payments.map((p) => h("tr", {},
+      h("td", {}, new Date(p.created_at * 1000).toLocaleDateString("en-NG")), h("td", {}, p.plan),
+      h("td", { class: "num" }, naira.format(p.amount_kobo / 100)), h("td", {}, p.status)))))));
+  }
+  main.replaceChildren(...content.filter(Boolean));
 }
 
 // ---- Account -----------------------------------------------------------------------------
