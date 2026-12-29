@@ -153,7 +153,7 @@ A manager or owner uploads three tables. Only sales are required; the other two 
 
 | Table | Needs | Can also have |
 |---|---|---|
-| Sales (`transactions`) | customer, date, amount | payment method |
+| Sales (`transactions`) | customer, date, amount | payment method, order or receipt number (rows sharing it become one order) |
 | Customers | customer | name, phone, email, city, how they found you, loyalty member, date joined |
 | Complaints (`interactions`) | customer, date, what happened | |
 

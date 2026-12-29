@@ -78,7 +78,11 @@ def _skipped(parsed: ingest.Parsed) -> dict[str, Any]:
     for s in parsed.skipped:
         reasons[s["reason"]] = reasons.get(s["reason"], 0) + 1
     return {"rows_skipped": len(parsed.skipped), "skipped_by_reason": reasons,
-            "skipped_lines": parsed.skipped[:SHOW_SKIPPED]}
+            "skipped_lines": parsed.skipped[:SHOW_SKIPPED],
+            # Same customer written more than one way, item rows folded into their orders, and
+            # how 03/04/2026 was read ("dmy" is 3 April).
+            "customers_merged": parsed.ids_merged, "item_rows_folded": parsed.lines_folded,
+            "date_order": parsed.date_order}
 
 
 @router.get("/v1/data")

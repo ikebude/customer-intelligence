@@ -25,7 +25,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-from custintel import __version__
+from custintel import __version__, reqctx
 from custintel.account_api import router as account_router
 from custintel.accounts import AccountError
 from custintel.auth import Principal, can_read, get_control_plane
@@ -50,11 +50,17 @@ async def lifespan(_: FastAPI):
     yield
 
 
+_PRODUCTION = os.getenv("CUSTINTEL_ENV", "").lower() == "production"
+
 app = FastAPI(
     title="Customer Intelligence API",
     description="Which customers are about to stop buying, what each is worth, and who to call first.",
     version=__version__,
     lifespan=lifespan,
+    # The developer pages show every route; a live server keeps them to itself (CUSTINTEL_ENV=production).
+    docs_url=None if _PRODUCTION else "/docs",
+    redoc_url=None if _PRODUCTION else "/redoc",
+    openapi_url=None if _PRODUCTION else "/openapi.json",
 )
 
 app.add_middleware(BodySizeLimit, max_bytes=64 * 1024, limits=UPLOAD_PATHS)
@@ -65,7 +71,13 @@ async def security_headers(request: Request, call_next):
     started = time.perf_counter()
     request_id = uuid.uuid4().hex[:16]
     request.state.request_id = request_id
-    response = await call_next(request)
+    # The activity log records the request id, address and browser of each action (Dec 2026).
+    token = reqctx.set_meta(request_id, request.client.host if request.client else None,
+                            request.headers.get("user-agent"))
+    try:
+        response = await call_next(request)
+    finally:
+        reqctx.reset(token)
     # One line per request: no query string, no body, no user data.
     access.info("%s %s %s %.0fms %s", request.method, request.url.path, response.status_code,
                 (time.perf_counter() - started) * 1000, request_id)
@@ -77,7 +89,9 @@ async def security_headers(request: Request, call_next):
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "no-referrer")
     path = request.url.path
-    if path == "/" or path.startswith("/static/"):
+    if path.startswith("/legal/"):
+        h.setdefault("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+    elif path == "/" or path.startswith("/static/"):
         h.setdefault("Content-Security-Policy", WEB_CSP)
         h.setdefault("Cache-Control", "no-cache")  # always check for a newer version of the app
     elif path not in ("/docs", "/redoc"):  # the API pages load their own scripts

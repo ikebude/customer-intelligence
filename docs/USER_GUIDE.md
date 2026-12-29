@@ -9,6 +9,10 @@ and who to call first. Then it helps your team contact them and shows what the c
 2. **Upload your sales** on *Your data*: a CSV or Excel file from your till or shop system with, for
    each sale, the customer (a code or phone number), the date and the amount. *Check the file* first:
    it shows what will be saved and lists any row it can't use, with the reason. Then *Save*.
+   A customer written more than one way (`0803…`, `+234 803…`, or `803…` after Excel drops the 0)
+   is counted once. If your file has one row per item bought (Shopify, Bumpa, most POS item lists),
+   include the order or receipt number column, and each order counts once. Amounts like `N7,500`
+   and `2.5k`, and dates like `3rd Dec 2026`, are read as written.
 3. **Add your customer list and complaints** if you have them. Names, phone numbers and emails make the
    call list easier to use; complaints, late deliveries and refunds make the scores better.
 4. **Train a model** on *Model*. It needs about 9 months of sales and at least 100 customers who bought
@@ -59,12 +63,16 @@ people or keys, and is shown once.
 ## Your plan
 
 *Plan* shows your plan, how many customers are scored and how many people are in your team. Owners pay
-on Paystack's own page; each payment adds a month.
+on Paystack's own page for 1, 3 or 12 months (a year costs ten). Plans don't renew by themselves:
+owners get an email 7, 3 and 1 days before the end.
 
 ## Your data
 
 - Each business's data is kept in its own folder that no other business can reach.
 - The owner can *Download everything* on *Account*: customers, sales, complaints, the scorecard,
   campaigns and the team, as one file.
+- The owner can download the activity log (who did what, and from where) on *Account*.
+- *Account* lists where you're signed in; end any sign-in you don't recognise. A sign-in ends after
+  an hour without use.
 - Closing the business deletes its data. Deleting your account deletes businesses where you're the
   only member.
