@@ -395,6 +395,10 @@ function previewView(r) {
     notice(r.rows_skipped ? "warn" : "good", `${num.format(r.rows_ok)} rows can be saved.`,
       r.rows_skipped ? [` ${num.format(r.rows_skipped)} can't:`, h("ul", {}, Object.entries(r.skipped_by_reason).map(([k, v]) => h("li", {}, `${num.format(v)} × ${k}`)))] : null),
     h("p", { class: "small muted" }, "Columns used: ", Object.entries(r.columns_used).map(([k, v], i) => `${i ? ", " : ""}${v} → ${k}`).join("")),
+    r.customers_merged || r.item_rows_folded ? h("p", { class: "small" },
+      r.customers_merged ? `${num.format(r.customers_merged)} customers were written more than one way (like 0803… and +234 803…) and are counted once. ` : "",
+      r.item_rows_folded ? `${num.format(r.item_rows_folded)} item rows were added into their orders, so each order counts once.` : "") : null,
+    r.date_order === "mdy" ? notice("warn", "Dates in this file are month-first (like 12/29/2026), so 03/04 is read as 4 March.") : null,
     cols.length ? h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, cols.map((c) => h("th", {}, c)))),
       h("tbody", {}, r.sample.map((row) => h("tr", {}, cols.map((c) => h("td", {}, row[c] === null ? "" : row[c]))))))) : null,
     r.skipped_lines.length ? h("details", {}, h("summary", {}, "Rows left out"),
@@ -695,14 +699,18 @@ async function pagePlan(main) {
   }
   const b = await api("GET", `/v1/workspaces/${state.ws}/billing`);
   const until = b.current_period_end ? new Date(b.current_period_end * 1000).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) : null;
+  // Plans are paid ahead and don't renew by themselves; a year costs ten months.
+  const term = h("select", { "aria-label": "How long to pay for" },
+    (b.terms || [{ months: 1, pay_for_months: 1 }]).map((t) => h("option", { value: t.months },
+      t.months === 1 ? "1 month" : t.pay_for_months < t.months ? `${t.months} months (pay for ${t.pay_for_months})` : `${t.months} months`)));
   const rows = b.plans.map((p) => {
     const current = p.code === b.plan.code;
     let action = null;
     if (can("owner") && p.price_ngn > 0 && b.payments_enabled) {
-      action = h("button", { class: current ? "secondary" : "" }, current ? "Pay for another month" : `Choose ${p.name}`);
+      action = h("button", { class: current ? "secondary" : "" }, current ? "Pay for more time" : `Choose ${p.name}`);
       action.addEventListener("click", busy(action, async () => {
         try {
-          const r = await api("POST", `/v1/workspaces/${state.ws}/billing/checkout`, { json: { plan: p.code } });
+          const r = await api("POST", `/v1/workspaces/${state.ws}/billing/checkout`, { json: { plan: p.code, months: Number(term.value) || 1 } });
           const url = new URL(r.authorization_url);
           if (url.protocol === "https:" && url.hostname.endsWith(".paystack.com")) location.assign(url.href);
         } catch (err) { out.replaceChildren(notice("bad", errText(err))); }
@@ -720,7 +728,8 @@ async function pagePlan(main) {
       stat("People", `${num.format(b.usage.people)} of ${num.format(b.plan.people)}`, "invitations included")),
     card(h("h2", {}, "Plans"), h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {}, rows))),
       !b.payments_enabled ? h("p", { class: "muted small" }, "Online payment isn't switched on for this server yet.") : null,
-      h("p", { class: "muted small" }, "You pay on Paystack's own page; no card details reach this app. Each payment adds a month."))];
+      can("owner") && b.payments_enabled ? h("label", { class: "small" }, "Pay for ", term) : null,
+      h("p", { class: "muted small" }, "You pay on Paystack's own page; no card details reach this app. Each payment adds the months you choose. Plans don't renew by themselves: owners get an email 7, 3 and 1 days before the end."))];
   if (b.payments && b.payments.length) {
     content.push(card(h("h2", {}, "Payments"), h("table", {}, h("tbody", {}, b.payments.map((p) => h("tr", {},
       h("td", {}, new Date(p.created_at * 1000).toLocaleDateString("en-NG")), h("td", {}, p.plan),
@@ -749,10 +758,28 @@ async function pageAccount(main) {
     me.user.email_verified ? null : notice("warn", "Your email isn't confirmed yet. Check your inbox for the link."),
     card(h("h2", {}, "Password"), pwForm),
     card(h("h2", {}, "Emails"), h("label", { style: "font-weight:400" }, weekly, " Weekly email of customers at risk"))];
+  // Where this person is signed in; a sign-in ends after an hour without use, or 7 days at most.
+  try {
+    const { sessions } = await api("GET", "/v1/me/sessions");
+    const others = h("button", { class: "secondary" }, "End all other sign-ins");
+    others.addEventListener("click", busy(others, async () => { await api("POST", "/v1/me/sessions/end-others"); route(); }));
+    content.push(card(h("h2", {}, "Where you're signed in"),
+      h("p", { class: "muted small" }, "A sign-in ends after an hour without use, or 7 days at most."),
+      h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {}, sessions.map((s) => {
+        const end = h("button", { class: "secondary" }, "End this sign-in");
+        end.addEventListener("click", busy(end, async () => { await api("DELETE", `/v1/me/sessions/${s.id}`); route(); }));
+        return h("tr", {}, h("td", { class: "small" }, s.user_agent || "Unknown browser"), h("td", { class: "small muted" }, s.ip || ""),
+          h("td", { class: "small muted" }, new Date((s.last_seen_at || s.created_at) * 1000).toLocaleString("en-NG")),
+          h("td", {}, s.current ? h("span", { class: "pill" }, "this one") : end));
+      })))),
+      sessions.length > 1 ? others : null));
+  } catch { /* an older server has no list */ }
   if (can("owner")) {
     const dl = h("button", { class: "secondary" }, "Download everything");
     dl.addEventListener("click", busy(dl, () => download(`/v1/workspaces/${state.ws}/data`, "workspace.json")));
-    content.push(card(h("h2", {}, "This business's data"), h("p", { class: "muted small" }, "Customers, sales, complaints, the model's scorecard, campaigns and who is in the team, as one file."), dl));
+    const act = h("button", { class: "secondary" }, "Download the activity log");
+    act.addEventListener("click", busy(act, () => download(`/v1/workspaces/${state.ws}/audit.csv`, "activity.csv")));
+    content.push(card(h("h2", {}, "This business's data"), h("p", { class: "muted small" }, "Customers, sales, complaints, the model's scorecard, campaigns and who is in the team, as one file. The activity log says who did what, and from where."), dl, " ", act));
   }
   const pw = h("input", { type: "password", autocomplete: "current-password", maxlength: 200 });
   const confirmBox = h("input", { type: "text", maxlength: 10, placeholder: "DELETE" });
@@ -764,6 +791,8 @@ async function pageAccount(main) {
     catch (err) { delOut.replaceChildren(notice("bad", errText(err))); }
   }));
   content.push(card(h("h2", {}, "Delete account"), h("p", { class: "muted small" }, "Businesses where you're the only member are deleted with it. If you're the only owner of a shared business, hand it over first."), delForm));
+  content.push(h("p", { class: "small muted" }, h("a", { href: "/legal/terms" }, "Terms"), " · ",
+    h("a", { href: "/legal/privacy" }, "Privacy"), " · ", h("a", { href: "/legal/refunds" }, "Refunds")));
   main.replaceChildren(...content.filter(Boolean));
 }
 

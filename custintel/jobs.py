@@ -2,7 +2,8 @@
 
     python -m custintel.jobs
 
-- every 5 minutes: send waiting emails (resets, invitations, weekly emails) and retry failed ones
+- every 5 minutes: send waiting emails (resets, invitations, weekly emails) and retry failed ones,
+  and renewal reminders 7, 3 and 1 days before a paid plan ends (Dec 2026)
 - every day at 02:00 Lagos time: back up everything, then check the backup opens (the drill)
 - every Monday at 07:00 Lagos time: queue the weekly email
 
@@ -18,7 +19,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from custintel import backup, mail, weekly
+from custintel import backup, billing, mail, weekly
 from custintel.auth import get_control_plane
 from custintel.config import get_settings
 
@@ -60,6 +61,11 @@ def run_once(now: datetime | None = None) -> list[str]:
     state = _load()
     ran = []
     control = get_control_plane()
+    try:
+        if billing.send_renewal_reminders(control, now.timestamp()):
+            ran.append("reminders")
+    except Exception:  # noqa: BLE001 (a job must not stop the loop)
+        log.exception("Renewal reminders failed")
     try:
         mail.send_pending(control)
     except Exception:  # noqa: BLE001 (a job must not stop the loop)

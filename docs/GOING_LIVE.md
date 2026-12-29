@@ -50,7 +50,10 @@ What the setup already does:
 | `CUSTINTEL_SMTP_*` | Without them, password resets, invitations and weekly emails never arrive. |
 | `CUSTINTEL_PAYSTACK_SECRET_KEY` | Test key first; live key only after a full test payment. In Paystack's dashboard, set the webhook URL to `https://<your address>/v1/billing/paystack/webhook`. |
 | `CUSTINTEL_BILLING_ENFORCE` | `1` when you start charging. Until then limits are shown but not applied. |
-| `CUSTINTEL_PRICE_GROWTH_NGN`, `CUSTINTEL_PRICE_BUSINESS_NGN` | The real monthly prices (placeholders now: ₦15,000 and ₦45,000). |
+| `CUSTINTEL_PAYSTACK_WEBHOOK_SECRET` | The webhook signing secret (`whsec_...`) from Paystack's webhook settings. The server then checks the newer `Paystack-Signature` header and refuses calls over five minutes old; the older header still works as a fallback. |
+| `CUSTINTEL_PRICE_GROWTH_NGN`, `CUSTINTEL_PRICE_BUSINESS_NGN` | The real monthly prices (placeholders now: ₦15,000 and ₦45,000). A year paid at once costs ten months; owners are reminded 7, 3 and 1 days before a plan ends. |
+| `CUSTINTEL_ENV` | `production` hides the developer API pages (`/docs`). |
+| `CUSTINTEL_LEGAL_*`, `CUSTINTEL_SUPPORT_EMAIL`, `CUSTINTEL_DATA_LOCATION` | Fill in the Terms, Privacy and Refunds pages (`/legal/terms` and so on) and `/.well-known/security.txt`. Paystack's go-live review looks for these pages. They say "Draft" until `CUSTINTEL_LEGAL_REVIEWED=1`, which you set after a lawyer has read them. The refund window (`CUSTINTEL_REFUND_DAYS`, 7 by default) is your decision. |
 | `CUSTINTEL_MODEL_KEY` | Optional. Leave empty and a key is made in the volume; set it if you'd rather keep it in a secrets manager. Losing it means businesses retrain once. |
 
 Plans (placeholders until you decide): Starter is free for up to 3,000 customers scored and 3 people;
